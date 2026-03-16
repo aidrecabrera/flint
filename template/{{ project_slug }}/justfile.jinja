@@ -1,0 +1,59 @@
+set dotenv-load
+
+default:
+    @just --list
+
+install:
+    uv sync
+
+dev:
+    uv run fastapi dev
+
+test:
+    uv run pytest
+
+lint:
+    uv run ruff check .
+
+fmt:
+    uv run ruff format .
+    uv run ruff check --fix .
+
+typecheck:
+    uv run pyright
+
+check:
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run pyright
+    uv run pytest
+{% if database != 'none' %}
+migrate:
+    uv run alembic upgrade head
+
+revision message:
+    uv run alembic revision --autogenerate -m "{% raw %}{{ message }}{% endraw %}"
+
+downgrade:
+    uv run alembic downgrade -1
+{% endif %}
+{% if database == 'postgres' %}
+db:
+    docker compose up db -d
+
+db-stop:
+    docker compose stop db
+
+db-logs:
+    docker compose logs db -f
+{% endif %}
+{% if docker %}
+up:
+    docker compose up --build -d
+
+down:
+    docker compose down
+
+logs:
+    docker compose logs -f
+{% endif %}
