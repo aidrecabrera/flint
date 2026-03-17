@@ -1,0 +1,83 @@
+_subdirectory: template
+_min_copier_version: "9.0.0"
+_envops:
+  keep_trailing_newline: true
+
+_message_before_copy: |
+  setting up your fastapi project...
+
+_message_after_copy: |
+  your project "{{ project_name }}" is ready!
+
+  next steps:
+    cd {{ project_slug }}
+    cp .env.example .env
+  {% if database == 'postgres' %}  just db
+  {% endif %}{% if database != 'none' %}  just revision "initial"
+    just migrate
+  {% endif %}  just dev
+
+_tasks:
+  - command: git init -q
+    working_directory: "{{ project_slug }}"
+  - command: uv lock -q
+    working_directory: "{{ project_slug }}"
+  - command: uv sync -q
+    working_directory: "{{ project_slug }}"
+  - command: uv run ruff check --fix -q .
+    working_directory: "{{ project_slug }}"
+
+project_name:
+  type: str
+  help: project name
+
+project_slug:
+  type: str
+  default: "{{ project_name | lower | replace(' ', '-') | replace('_', '-') }}"
+  help: project slug (directory name)
+
+package_name:
+  type: str
+  default: "{{ project_slug | replace('-', '_') }}"
+  help: python package name
+
+description:
+  type: str
+  default: ""
+  help: short project description
+
+author:
+  type: str
+  default: ""
+  help: author name
+
+python_version:
+  type: str
+  default: "3.12"
+  choices:
+    - "3.12"
+    - "3.13"
+  help: python version
+
+database:
+  type: str
+  choices:
+    no database: none
+    sqlite: sqlite
+    postgresql: postgres
+  default: postgres
+  help: database backend
+
+auth:
+  type: str
+  choices:
+    no authentication: none
+    jwt (oauth2 password flow): jwt
+  default: none
+  when: "{{ database != 'none' }}"
+  help: authentication method
+
+docker:
+  type: bool
+  default: false
+  help: containerize the application (dockerfile + compose app service)
