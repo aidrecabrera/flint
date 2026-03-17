@@ -26,6 +26,8 @@ _tasks:
     working_directory: "{{ project_slug }}"
   - command: uv run ruff check --fix -q .
     working_directory: "{{ project_slug }}"
+  - command: uv run ruff format -q .
+    working_directory: "{{ project_slug }}"
 
 project_name:
   type: str
