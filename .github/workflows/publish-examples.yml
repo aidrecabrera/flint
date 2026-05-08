@@ -1,0 +1,89 @@
+name: publish examples
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Template Git ref to publish"
+        required: true
+        default: "main"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: minimal
+            repo: flint-example-minimal
+          - profile: api
+            repo: flint-example-api
+          - profile: saas
+            repo: flint-example-saas
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: example_${{ matrix.profile }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - run: uv sync --locked
+      - name: Generate ${{ matrix.profile }} example
+        run: >-
+          uv run flint new "/tmp/${{ matrix.repo }}"
+          --profile "${{ matrix.profile }}"
+          --name "Flint Example ${{ matrix.profile }}"
+          --template "gh:aidrecabrera/flint"
+          --vcs-ref "${{ github.event.inputs.ref || github.ref_name }}"
+          --quiet
+      - name: Verify generated example
+        working-directory: /tmp/${{ matrix.repo }}
+        run: |
+          cp .env.example .env
+          uv sync --locked
+          if [ "${{ matrix.profile }}" != "minimal" ]; then
+            just revision "initial"
+            just migrate
+            just migration-check
+            just docker-build
+            docker compose build
+          fi
+          just check
+          just openapi
+          just security-check
+      - name: Publish example repository
+        working-directory: /tmp/${{ matrix.repo }}
+        env:
+          EXAMPLES_TOKEN: ${{ secrets.EXAMPLES_TOKEN }}
+        run: |
+          if [ -z "$EXAMPLES_TOKEN" ]; then
+            echo "EXAMPLES_TOKEN secret is required to publish example repositories" >&2
+            exit 1
+          fi
+          git init
+          git config user.name "Flint Examples"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Regenerate ${{ matrix.profile }} example"
+          git branch -M main
+          git remote add origin "https://x-access-token:${EXAMPLES_TOKEN}@github.com/aidrecabrera/${{ matrix.repo }}.git"
+          git push --force origin main

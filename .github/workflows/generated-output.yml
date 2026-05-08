@@ -1,0 +1,85 @@
+name: generated output
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [minimal, api, saas]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: test_${{ matrix.profile }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - name: Install Flint
+        run: uv sync --locked
+      - name: Generate ${{ matrix.profile }}
+        run: >-
+          uv run flint new "test-${{ matrix.profile }}"
+          --profile "${{ matrix.profile }}"
+          --template .
+          --vcs-ref HEAD
+      - name: Prepare environment
+        working-directory: test-${{ matrix.profile }}
+        run: cp .env.example .env
+      - name: Check lockfile
+        working-directory: test-${{ matrix.profile }}
+        run: uv sync --locked
+      - name: Check migrations
+        if: matrix.profile != 'minimal'
+        working-directory: test-${{ matrix.profile }}
+        run: |
+          just revision "initial"
+          just migrate
+          just migration-check
+      - name: Build generated backend image
+        if: matrix.profile != 'minimal'
+        working-directory: test-${{ matrix.profile }}
+        run: just docker-build
+      - name: Check generated project
+        working-directory: test-${{ matrix.profile }}
+        run: just check
+      - name: Export OpenAPI
+        working-directory: test-${{ matrix.profile }}
+        run: just openapi
+      - name: Security checks
+        working-directory: test-${{ matrix.profile }}
+        run: just security-check
+      - name: Build compose services
+        if: matrix.profile != 'minimal'
+        working-directory: test-${{ matrix.profile }}
+        run: docker compose build
+
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - run: uv sync --locked
+      - run: uv run python scripts/upgrade_smoke.py
