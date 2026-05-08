@@ -1,0 +1,44 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    {% if database == 'postgres' %}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: {{ package_name }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d {{ package_name }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    {% endif %}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "{{ python_version }}"
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - run: cp .env.example .env
+      - run: uv sync --locked
+      {% if database != 'none' %}
+      - run: just revision "initial"
+      - run: just migrate
+      - run: just migration-check
+      - run: just docker-build
+      {% endif %}
+      - run: just check
+      - run: just openapi
+      - run: just security-check

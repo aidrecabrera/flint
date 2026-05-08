@@ -1,0 +1,28 @@
+from fastapi import APIRouter
+{% if database != "none" %}
+from sqlalchemy import text
+
+from app.dependencies import SessionDep
+{% endif %}
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/live")
+async def live() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/ready")
+async def ready({% if database != "none" %}session: SessionDep{% endif %}) -> dict[str, str]:
+{% if database != "none" %}
+    try:
+        session.execute(text("SELECT 1"))
+        db_status = "ok"
+    except Exception:
+        db_status = "error"
+
+    return {"status": "ok", "database": db_status}
+{% else %}
+    return {"status": "ok"}
+{% endif %}

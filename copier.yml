@@ -2,12 +2,16 @@ _subdirectory: template
 _min_copier_version: "9.0.0"
 _envops:
   keep_trailing_newline: true
+_skip_if_exists:
+  - .flint.toml
 
 _message_before_copy: |
   setting up your fastapi project...
 
 _message_after_copy: |
   your project "{{ project_name }}" is ready!
+
+  profile: {{ profile }}
 
   next steps:
     cd {{ project_slug }}
@@ -19,15 +23,16 @@ _message_after_copy: |
 
 _tasks:
   - command: git init -q
-    working_directory: "{{ project_slug }}"
+    working_directory: "."
+    when: "{{ init_git }}"
   - command: uv lock -q
-    working_directory: "{{ project_slug }}"
+    working_directory: "."
   - command: uv sync -q
-    working_directory: "{{ project_slug }}"
+    working_directory: "."
   - command: uv run ruff check --fix -q .
-    working_directory: "{{ project_slug }}"
+    working_directory: "."
   - command: uv run ruff format -q .
-    working_directory: "{{ project_slug }}"
+    working_directory: "."
 
 project_name:
   type: str
@@ -53,6 +58,15 @@ author:
   default: ""
   help: author name
 
+profile:
+  type: str
+  choices:
+    minimal: minimal
+    api: api
+    saas: saas
+  default: api
+  help: official Flint profile
+
 python_version:
   type: str
   default: "3.12"
@@ -64,23 +78,18 @@ python_version:
 
 database:
   type: str
-  choices:
-    no database: none
-    sqlite: sqlite
-    postgresql: postgres
-  default: postgres
-  help: database backend
+  default: "{% if profile == 'minimal' %}none{% else %}postgres{% endif %}"
+  when: false
+  help: internal database backend derived from profile
 
 auth:
   type: str
-  choices:
-    no authentication: none
-    jwt (oauth2 password flow): jwt
-  default: none
-  when: "{{ database != 'none' }}"
-  help: authentication method
+  default: "{% if profile == 'saas' %}jwt{% else %}none{% endif %}"
+  when: false
+  help: internal authentication mode derived from profile
 
-docker:
+init_git:
   type: bool
-  default: false
-  help: containerize the application (dockerfile + compose app service)
+  default: true
+  when: false
+  help: internal flag that controls generated git initialization
