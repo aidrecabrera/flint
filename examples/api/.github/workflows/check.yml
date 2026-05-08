@@ -1,0 +1,44 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: api
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d api"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - uses: extractions/setup-just@v2
+      - run: cp .env.example .env
+      - run: uv sync --locked
+      
+      - run: just revision "initial"
+      - run: just migrate
+      - run: just migration-check
+      - run: just docker-build
+      
+      - run: just check
+      - run: just openapi
+      - run: just security-check

@@ -1,0 +1,77 @@
+set dotenv-load
+
+default:
+    @just --list
+
+install:
+    uv sync
+
+lock:
+    uv lock
+
+dev:
+    uv run fastapi dev
+
+test:
+    uv run pytest
+
+openapi output="openapi.json":
+    uv run python scripts/export_openapi.py 
+
+audit:
+    uv run pip-audit
+
+secret-scan:
+    uv run python scripts/secret_scan.py .
+
+security-check:
+    just audit
+    just secret-scan
+
+lint:
+    uv run ruff check .
+
+fmt *args:
+    uv run ruff format  .
+    if [ "{{ args }}" != "--check" ]; then uv run ruff check --fix .; fi
+
+typecheck:
+    uv run pyright
+
+check:
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run pyright
+    uv run pytest
+
+migrate:
+    uv run alembic upgrade head
+
+revision message:
+    uv run alembic revision --autogenerate -m "{{ message }}"
+    uv run ruff check --fix alembic/versions
+    uv run ruff format alembic/versions
+
+downgrade:
+    uv run alembic downgrade -1
+
+migration-check:
+    uv run alembic check
+
+docker-build:
+    docker build -t api .
+
+
+db:
+    docker compose up db -d
+
+db-stop:
+    docker compose stop db
+
+db-logs:
+    docker compose logs db -f
+
+db-reset:
+    docker compose down -v
+    docker compose up db -d
+

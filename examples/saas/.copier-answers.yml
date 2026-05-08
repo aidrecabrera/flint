@@ -1,0 +1,9 @@
+# do not edit manually. managed by copier.
+_src_path: gh:aidrecabrera/flint
+author: ''
+description: ''
+package_name: saas
+profile: saas
+project_name: Saas
+project_slug: saas
+python_version: '3.12'

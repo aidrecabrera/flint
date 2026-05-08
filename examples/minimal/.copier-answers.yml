@@ -1,0 +1,9 @@
+# do not edit manually. managed by copier.
+_src_path: gh:aidrecabrera/flint
+author: ''
+description: ''
+package_name: minimal
+profile: minimal
+project_name: Minimal
+project_slug: minimal
+python_version: '3.12'

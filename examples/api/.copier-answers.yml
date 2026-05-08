@@ -1,0 +1,9 @@
+# do not edit manually. managed by copier.
+_src_path: gh:aidrecabrera/flint
+author: ''
+description: ''
+package_name: api
+profile: api
+project_name: Api
+project_slug: api
+python_version: '3.12'

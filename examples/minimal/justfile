@@ -1,0 +1,47 @@
+set dotenv-load
+
+default:
+    @just --list
+
+install:
+    uv sync
+
+lock:
+    uv lock
+
+dev:
+    uv run fastapi dev
+
+test:
+    uv run pytest
+
+openapi output="openapi.json":
+    uv run python scripts/export_openapi.py 
+
+audit:
+    uv run pip-audit
+
+secret-scan:
+    uv run python scripts/secret_scan.py .
+
+security-check:
+    just audit
+    just secret-scan
+
+lint:
+    uv run ruff check .
+
+fmt *args:
+    uv run ruff format  .
+    if [ "{{ args }}" != "--check" ]; then uv run ruff check --fix .; fi
+
+typecheck:
+    uv run pyright
+
+check:
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run pyright
+    uv run pytest
+
+
