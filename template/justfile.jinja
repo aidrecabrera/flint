@@ -16,7 +16,7 @@ test:
     uv run pytest
 
 openapi output="openapi.json":
-    uv run python scripts/export_openapi.py {{ output }}
+    uv run python scripts/export_openapi.py {% raw %}{{ output }}{% endraw %}
 
 audit:
     uv run pip-audit
@@ -32,7 +32,7 @@ lint:
     uv run ruff check .
 
 fmt *args:
-    uv run ruff format {{ args }} .
+    uv run ruff format {% raw %}{{ args }}{% endraw %} .
     {% raw %}if [ "{{ args }}" != "--check" ]; then uv run ruff check --fix .; fi{% endraw %}
 
 typecheck:
@@ -60,7 +60,7 @@ migration-check:
 
 docker-build:
     docker build -t {{ project_slug }} .
-{% endif %}
+{% endif -%}
 {% if database == 'postgres' %}
 db:
     docker compose up db -d
@@ -74,4 +74,4 @@ db-logs:
 db-reset:
     docker compose down -v
     docker compose up db -d
-{% endif %}
+{% endif -%}

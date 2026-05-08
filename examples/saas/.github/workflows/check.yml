@@ -8,7 +8,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    
+
     services:
       postgres:
         image: postgres:17
@@ -23,7 +23,7 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,12 +33,12 @@ jobs:
       - uses: extractions/setup-just@v2
       - run: cp .env.example .env
       - run: uv sync --locked
-      
+
       - run: just revision "initial"
       - run: just migrate
       - run: just migration-check
       - run: just docker-build
-      
+
       - run: just check
       - run: just openapi
       - run: just security-check

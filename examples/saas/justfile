@@ -16,7 +16,7 @@ test:
     uv run pytest
 
 openapi output="openapi.json":
-    uv run python scripts/export_openapi.py 
+    uv run python scripts/export_openapi.py {{ output }}
 
 audit:
     uv run pip-audit
@@ -32,7 +32,7 @@ lint:
     uv run ruff check .
 
 fmt *args:
-    uv run ruff format  .
+    uv run ruff format {{ args }} .
     if [ "{{ args }}" != "--check" ]; then uv run ruff check --fix .; fi
 
 typecheck:
@@ -74,4 +74,3 @@ db-logs:
 db-reset:
     docker compose down -v
     docker compose up db -d
-
